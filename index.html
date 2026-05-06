@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor de Planificación DUA</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:#003B75;--blue2:#1a5fa8;--blue-light:#e8f1fb;--blue-mid:#b8cce8;
+  --gray-bg:#f0f3f8;--gray-border:#dde3ee;--gray-muted:#8892a4;
+  --text:#1a1d2e;--text-soft:#4a5068;
+  --radius:10px;--radius-sm:6px;
+  --shadow:0 2px 12px rgba(0,59,117,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;color:var(--text);background:var(--gray-bg);line-height:1.6}
+.app-header{background:var(--blue);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,0.18)}
+.btn-bar{padding:7px 16px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid;transition:all .15s;font-family:inherit}
+.btn-pdf{background:#fff;color:var(--blue);border-color:#fff}.btn-pdf:hover{background:#e8f1fb}
+.btn-ghost{background:rgba(255,255,255,0.13);color:#fff;border-color:rgba(255,255,255,0.45)}.btn-ghost:hover{background:rgba(255,255,255,0.22)}
+.app-body{display:flex;height:calc(100vh - 56px)}
+.sidebar{width:210px;min-width:210px;background:#fff;border-right:1px solid var(--gray-border);padding:16px 0;overflow-y:auto}
+.sidebar-title{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-muted);padding:0 16px 8px}
+.nav-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 16px;border:none;background:none;font-size:13px;cursor:pointer;color:var(--text-soft);border-left:3px solid transparent;transition:all .12s;font-family:inherit}
+.nav-item:hover{background:var(--gray-bg);color:var(--text)}
+.nav-item.active{background:var(--blue-light);color:var(--blue);border-left-color:var(--blue);font-weight:500}
+.nav-item .icon{font-size:15px;width:18px;text-align:center}
+.main-panel{flex:1;overflow-y:auto;padding:24px 28px}
+.section-panel{display:none}
+.section-panel.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sec-title{font-size:16px;font-weight:600;color:var(--blue);margin-bottom:18px;padding-bottom:10px;border-bottom:2px solid var(--blue-light)}
+.field-group{margin-bottom:14px}
+.field-group label{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:5px;text-transform:uppercase}
+input[type=text],textarea{width:100%;padding:8px 11px;border:1.5px solid var(--gray-border);border-radius:var(--radius-sm);background:#fff;color:var(--text);font-size:13px;font-family:inherit;transition:border-color .12s,box-shadow .12s}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue2);box-shadow:0 0 0 3px rgba(0,59,117,0.1)}
+textarea{resize:vertical;min-height:72px;line-height:1.55}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+/* LIST EDITOR */
+.list-editor{border:1.5px solid var(--gray-border);border-radius:var(--radius-sm);padding:10px;background:var(--gray-bg)}
+.list-item{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.list-item:last-child{margin-bottom:0}
+.list-item input{flex:1;background:#fff}
+.btn-del{background:none;border:1px solid #e0e4eb;border-radius:4px;width:26px;height:26px;cursor:pointer;font-size:15px;color:#aaa;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-del:hover{background:#fee;border-color:#f5b5b5;color:#c00}
+.btn-add{background:none;border:1.5px dashed var(--blue-mid);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;cursor:pointer;color:var(--blue2);width:100%;margin-top:6px;font-family:inherit;transition:all .12s}
+.btn-add:hover{background:var(--blue-light);border-style:solid}
+/* LOGO ZONE */
+.logos-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px}
+.logo-zone{border:2px dashed var(--blue-mid);border-radius:var(--radius-sm);padding:14px 10px;text-align:center;cursor:pointer;background:#fff;transition:all .15s;position:relative;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.logo-zone:hover{border-color:var(--blue2);background:var(--blue-light)}
+.logo-zone.has-img{border-style:solid;border-color:var(--blue-mid)}
+.logo-zone img{max-width:100%;max-height:60px;object-fit:contain}
+.logo-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.logo-lbl{font-size:11px;color:var(--gray-muted);pointer-events:none}
+.logo-sub{font-size:10px;color:var(--blue2);pointer-events:none}
+.logo-clear{position:absolute;top:4px;right:4px;background:#fee;border:1px solid #fcc;border-radius:4px;width:20px;height:20px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#c00;z-index:2}
+.logo-clear:hover{background:#fcc}
+.slot-lbl{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:5px}
+/* MOMENTOS */
+.momento-card{background:#fff;border:1.5px solid var(--gray-border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.momento-badge{display:inline-block;color:#fff;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;margin-bottom:12px;letter-spacing:.03em}
+.mb-inicio{background:#1a7a4a}.mb-desarrollo{background:#003B75}.mb-cierre{background:#7a3a00}
+/* INFO */
+.info-box{background:var(--blue-light);border-left:3px solid var(--blue2);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:10px 14px;font-size:12px;color:var(--blue);margin-bottom:16px;line-height:1.5}
+/* AGENDA */
+.agenda-item{background:#fff;border:1.5px solid var(--gray-border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;position:relative}
+.agenda-item-head{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.agenda-drag{color:var(--gray-muted);cursor:grab;font-size:16px;margin-top:2px;flex-shrink:0;user-select:none}
+.agenda-num{background:var(--blue);color:#fff;border-radius:50%;width:22px;height:22px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.agenda-row2{display:grid;grid-template-columns:1fr 140px;gap:8px}
+.agenda-nota{background:var(--gray-bg);border-radius:4px;padding:6px 8px;margin-top:6px}
+.agenda-nota-head{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.agenda-nota textarea{min-height:50px;font-size:12px}
+.agenda-nota-label{font-size:11px;font-weight:600;color:var(--gray-muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.btn-del-agenda{position:absolute;top:8px;right:8px;background:none;border:1px solid #e0e4eb;border-radius:4px;width:24px;height:24px;cursor:pointer;font-size:13px;color:#aaa;display:flex;align-items:center;justify-content:center}
+.btn-del-agenda:hover{background:#fee;border-color:#f5b5b5;color:#c00}
+.agenda-toggle{background:none;border:1px solid var(--gray-border);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--gray-muted);font-family:inherit;margin-top:4px}
+.agenda-toggle:hover{background:var(--gray-bg)}
+.agenda-nota-body{margin-top:6px}
+.agenda-notas-list{padding:0;list-style:none}
+.agenda-nota-item{display:flex;gap:6px;margin-bottom:5px;align-items:flex-start}
+.agenda-nota-item textarea{flex:1;min-height:46px;font-size:12px}
+.agenda-nota-ref{width:60px;flex-shrink:0;font-size:12px}
+.color-sel{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.color-opt{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:border-color .12s}
+.color-opt.selected{border-color:#1a1d2e}
+.color-opt:hover{border-color:#888}
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:#1a1d2e;color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:13px;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1;transform:none}
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:var(--radius);width:min(780px,95vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.25)}
+.modal-head{padding:14px 20px;border-bottom:1px solid var(--gray-border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.modal-head h3{flex:1;font-size:15px;font-weight:600;color:var(--blue)}
+.modal-body{flex:1;overflow-y:auto}
+pre.tex-code{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:20px 22px;background:#0d1117;color:#e6edf3;white-space:pre-wrap;word-break:break-all;margin:0}
+.btn-copy-tex{padding:7px 16px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
+.btn-copy-tex:hover{background:var(--blue2)}
+.btn-close-m{background:none;border:1px solid var(--gray-border);border-radius:var(--radius-sm);padding:6px 12px;cursor:pointer;font-size:13px;color:var(--text-soft);font-family:inherit}
+.btn-close-m:hover{background:var(--gray-bg)}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div style="flex:1">
+    <div style="font-size:15px;font-weight:600">Planificación del Espacio de Interacción Didáctica</div>
+    <div style="font-size:11px;opacity:.7;margin-top:1px">Editor DUA — abierto localmente</div>
+  </div>
+  <button class="btn-bar btn-pdf" onclick="exportPDF()">⬇ Exportar PDF</button>
+  <button class="btn-bar btn-ghost" onclick="exportHTML()">⬇ Exportar HTML</button>
+  <button class="btn-bar btn-ghost" onclick="showLatex()" style="margin-left:4px">{ } Ver LaTeX</button>
+</div>
+
+<div class="app-body">
+  <div class="sidebar">
+    <div class="sidebar-title">Secciones</div>
+    <button class="nav-item active" onclick="showSection('encabezado',this)"><span class="icon">🏫</span> Encabezado</button>
+    <button class="nav-item" onclick="showSection('datos',this)"><span class="icon">📋</span> Datos generales</button>
+    <button class="nav-item" onclick="showSection('habilidades',this)"><span class="icon">🧠</span> Habilidades</button>
+    <button class="nav-item" onclick="showSection('dua',this)"><span class="icon">♿</span> Diseño DUA</button>
+    <button class="nav-item" onclick="showSection('momentos',this)"><span class="icon">⏱</span> Momentos</button>
+    <button class="nav-item" onclick="showSection('evaluacion',this)"><span class="icon">📊</span> Evaluación</button>
+    <button class="nav-item" onclick="showSection('recursos',this)"><span class="icon">🛠</span> Recursos</button>
+  </div>
+
+  <div class="main-panel">
+
+    <!-- ══ ENCABEZADO ══ -->
+    <div id="sec-encabezado" class="section-panel active">
+      <div class="sec-title">Encabezado del documento</div>
+      <div class="info-box">Configura los logos y textos del encabezado. Estos se usarán en el PDF, HTML y LaTeX exportados. Si no subes un logo, se usará el texto alternativo. Puedes dejar slots vacíos.</div>
+
+      <div class="field-group">
+        <label>Logos (izquierda · centro · derecha)</label>
+        <div class="logos-row">
+          <div>
+            <div class="slot-lbl">Logo izquierda</div>
+            <div class="logo-zone" id="zone-izq">
+              <input type="file" id="file-izq" accept="image/*" onchange="loadLogo('izq',this)">
+              <div class="logo-lbl">📁 Subir imagen</div>
+              <div class="logo-sub">PNG · JPG · SVG</div>
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:5px;text-transform:uppercase">Texto si no hay logo</label>
+              <input type="text" id="txt-izq" value="UBB">
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:4px;text-transform:uppercase">Tamaño <span id="val-size-izq" style="color:var(--blue);font-weight:700">44px</span></label>
+              <input type="range" id="size-izq" min="20" max="120" value="44" step="2" oninput="updateLogoSize('izq',this.value)" style="width:100%">
+            </div>
+          </div>
+          <div>
+            <div class="slot-lbl">Logo centro</div>
+            <div class="logo-zone" id="zone-cen">
+              <input type="file" id="file-cen" accept="image/*" onchange="loadLogo('cen',this)">
+              <div class="logo-lbl">📁 Subir imagen</div>
+              <div class="logo-sub">PNG · JPG · SVG</div>
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:5px;text-transform:uppercase">Texto si no hay logo</label>
+              <textarea id="txt-cen" style="min-height:48px">Seminario Estudiantil
+Ecuaciones Diferenciales &amp; Educación Matemática</textarea>
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:4px;text-transform:uppercase">Tamaño <span id="val-size-cen" style="color:var(--blue);font-weight:700">44px</span></label>
+              <input type="range" id="size-cen" min="20" max="120" value="44" step="2" oninput="updateLogoSize('cen',this.value)" style="width:100%">
+            </div>
+          </div>
+          <div>
+            <div class="slot-lbl">Logo derecha</div>
+            <div class="logo-zone" id="zone-der">
+              <input type="file" id="file-der" accept="image/*" onchange="loadLogo('der',this)">
+              <div class="logo-lbl">📁 Subir imagen</div>
+              <div class="logo-sub">PNG · JPG · SVG</div>
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:5px;text-transform:uppercase">Texto si no hay logo</label>
+              <input type="text" id="txt-der" value="CMM">
+            </div>
+            <div style="margin-top:8px">
+              <label style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);margin-bottom:4px;text-transform:uppercase">Tamaño <span id="val-size-der" style="color:var(--blue);font-weight:700">44px</span></label>
+              <input type="range" id="size-der" min="20" max="120" value="44" step="2" oninput="updateLogoSize('der',this.value)" style="width:100%">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group"><label>Título principal del documento</label><input type="text" id="h-titulo" value="Planificación del Espacio de Interacción Didáctica"></div>
+      <div class="field-group"><label>Línea 1 — nombre del evento (cursiva)</label><input type="text" id="h-l1" value="IV Seminario Estudiantil de Ecuaciones Diferenciales y Educación Matemática"></div>
+      <div class="field-group"><label>Línea 2 — subtítulo / contexto (cursiva)</label><input type="text" id="h-l2" value="Vinculación con el Medio para el Fortalecimiento de la Enseñanza y las Matemáticas Aplicadas"></div>
+      <div class="field-group"><label>Línea 3 — institución(es) (negrita)</label><input type="text" id="h-l3" value="Facultad de Ciencias — Facultad de Educación y Humanidades · Universidad del Bío-Bío"></div>
+      <div class="row2">
+        <div class="field-group"><label>Año</label><input type="text" id="h-anio" value="2026" style="width:120px"></div>
+      </div>
+
+      <div class="field-group">
+        <label>Vista previa</label>
+        <div id="header-preview" style="border:1px solid var(--gray-border);border-radius:var(--radius-sm);padding:14px 18px;background:#fff"></div>
+      </div>
+    </div>
+
+    <!-- ══ DATOS ══ -->
+    <div id="sec-datos" class="section-panel">
+      <div class="sec-title">Datos generales</div>
+      <div class="row2">
+        <div class="field-group"><label>Curso / Participantes</label><input type="text" id="d-curso" value="Estudiantes y docentes de Educación Media"></div>
+        <div class="field-group"><label>Docente(s)</label><input type="text" id="d-docente" value="Prof. Bastiani Calabrano Inostroza"></div>
+      </div>
+      <div class="row3">
+        <div class="field-group"><label>Fecha</label><input type="text" id="d-fecha" value="07 de julio de 2026"></div>
+        <div class="field-group"><label>Horario</label><input type="text" id="d-horario" value="09:10 – 10:30"></div>
+        <div class="field-group"><label>Tiempo estimado</label><input type="text" id="d-tiempo" value="80 minutos"></div>
+      </div>
+      <div class="field-group"><label>Proyecto</label><input type="text" id="d-proyecto" value="Situación de caída libre considerando resistencia del aire"></div>
+      <div class="field-group"><label>Objetivo general</label><textarea id="d-objg" style="min-height:90px">Promover un espacio de interacción didáctica en el que las y los estudiantes de Pedagogía en Educación Matemática presenten y apliquen recursos educativos innovadores asociados a sus proyectos de ecuaciones diferenciales, incorporando herramientas tecnológicas y vinculando estos modelos con conceptos matemáticos del currículo de educación media, con el propósito de fomentar un aprendizaje significativo a través de la Matemática Aplicada.</textarea></div>
+      <div class="field-group"><label>Objetivo de la sesión</label><textarea id="d-objs" style="min-height:90px">Analizar un modelo matemático que representa la caída libre de un objeto considerando cierta resistencia del aire, para comprender conceptos matemáticos tales como: Función, Evaluar una función, Límite en un punto, Tasa de cambio, Integral como una antiderivada. Usando material impreso y una página web personalizada, además de mostrar interés por el aprendizaje significativo de la Matemática Aplicada.</textarea></div>
+      <div class="field-group"><label>Conceptos clave del objetivo (uno por línea)</label><textarea id="d-conceptos" style="min-height:90px">Función
+Evaluar una función
+Límite en un punto
+Tasa de cambio
+Integral como una antiderivada</textarea></div>
+    </div>
+
+    <!-- ══ HABILIDADES ══ -->
+    <div id="sec-habilidades" class="section-panel">
+      <div class="sec-title">Habilidades, Actitudes y Contenidos</div>
+      <div class="row3">
+        <div><div class="field-group"><label>Habilidades</label><div class="list-editor" id="list-habilidades"></div><button class="btn-add" onclick="addItem('habilidades')">+ Agregar habilidad</button></div></div>
+        <div><div class="field-group"><label>Actitudes</label><div class="list-editor" id="list-actitudes"></div><button class="btn-add" onclick="addItem('actitudes')">+ Agregar actitud</button></div></div>
+        <div><div class="field-group"><label>Contenidos</label><div class="list-editor" id="list-contenidos"></div><button class="btn-add" onclick="addItem('contenidos')">+ Agregar contenido</button></div></div>
+      </div>
+    </div>
+
+    <!-- ══ DUA ══ -->
+    <div id="sec-dua" class="section-panel">
+      <div class="sec-title">Diseño Universal para el Aprendizaje (DUA)</div>
+      <div class="row3">
+        <div class="field-group"><label>Compromiso</label><textarea id="dua-c">Metas claras y criterios visibles.
+Participación activa.</textarea></div>
+        <div class="field-group"><label>Representación</label><textarea id="dua-r">Situaciones contextuales.
+Vocabulario clave y glosario.</textarea></div>
+        <div class="field-group"><label>Acción y Expresión</label><textarea id="dua-a">Retroalimentación oportuna.</textarea></div>
+      </div>
+      <div class="field-group"><label>Adecuaciones / Apoyos específicos (NEE)</label><div class="list-editor" id="list-nee"></div><button class="btn-add" onclick="addItem('nee')">+ Agregar apoyo</button></div>
+    </div>
+
+    <!-- ══ MOMENTOS ══ -->
+    <div id="sec-momentos" class="section-panel">
+      <div class="sec-title">Momentos de la clase</div>
+      <div id="momentos-container"></div>
+    </div>
+
+    <!-- ══ EVALUACIÓN ══ -->
+    <div id="sec-evaluacion" class="section-panel">
+      <div class="sec-title">Evaluación</div>
+      <div class="row3">
+        <div class="field-group"><label>Diagnóstica</label><textarea id="ev-d" placeholder="Ej: Preguntas de activación oral..."></textarea></div>
+        <div class="field-group"><label>Formativa</label><textarea id="ev-f" placeholder="Ej: Observación directa, guía..."></textarea></div>
+        <div class="field-group"><label>Cierre</label><textarea id="ev-c" placeholder="Ej: Reflexión final..."></textarea></div>
+      </div>
+      <div class="field-group"><label>Indicadores de logro</label><div class="list-editor" id="list-logros"></div><button class="btn-add" onclick="addItem('logros')">+ Agregar indicador</button></div>
+    </div>
+
+    <!-- ══ RECURSOS ══ -->
+    <div id="sec-recursos" class="section-panel">
+      <div class="sec-title">Recursos y consideraciones</div>
+      <div class="row2">
+        <div class="field-group"><label>Recursos didácticos / TIC</label><div class="list-editor" id="list-recursos"></div><button class="btn-add" onclick="addItem('recursos')">+ Agregar recurso</button></div>
+        <div class="field-group"><label>Clima, normas y seguridad</label><div class="list-editor" id="list-normas"></div><button class="btn-add" onclick="addItem('normas')">+ Agregar norma</button></div>
+      </div>
+      <div class="field-group" style="margin-top:6px"><label>Link de Anexos (URL)</label><input type="text" id="d-link" value=""></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL LaTeX -->
+<div class="modal-bg" id="modal-latex">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>{ } Código LaTeX — listo para Overleaf</h3>
+      <button class="btn-copy-tex" onclick="copyLatex()">📋 Copiar todo</button>
+      <button class="btn-close-m" onclick="closeLatex()">Cerrar</button>
+    </div>
+    <div class="modal-body"><pre class="tex-code" id="latex-output"></pre></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DEFAULTS ──
+const LISTS = {
+  habilidades:["Comprensión lectora","Representar","Modelar","Resolver problemas","Memorizar","Toma de decisiones"],
+  actitudes:["Perseverancia, rigurosidad, colaboración","Responsabilidad académica","Participación activa"],
+  contenidos:["Segunda ley de Newton","Tasa de cambio","Función","Variable independiente","Variable dependiente","Proporcionalidad","Límites","Integrales"],
+  nee:["Simplificación del lenguaje en las instrucciones para estudiantes con dificultades lectoras.","Ejemplos prácticos y actividades graduadas para facilitar la comprensión de conceptos.","Aclaraciones de dudas puntuales.","Tiempos definidos para la realización de cada actividad.","Uso de una ruta de la clase."],
+  logros:["Responde las preguntas correctamente y con seguridad.","Tiene un registro completo y entendible de los problemas trabajados en clase.","Muestra una actitud de trabajo y participación activa en la clase."],
+  recursos:["Pizarra, marcadores","Proyector, computador","Material impreso (guías de trabajo)","Página web personalizada"],
+  normas:["Normas de respeto y turnos de palabra","Disposición del aula para trabajo autónomo y grupal"]
+};
+const MOMENTOS_DEF = [
+  {n:"Inicio",b:"mb-inicio",t:"15",h:"09:10–09:25",
+   a:"Saludo y presentación del equipo docente.\nMostrar agenda del día con tiempos estimados.\nActivación de conocimientos previos mediante preguntas orales sobre caída libre.",
+   d:"Explicar claramente los objetivos y criterios de logro, usando lenguaje simple.\nMostrar una agenda del día para que el estudiantado tenga claridad de la estructura.\nUsar apoyos visuales (diapositivas, imágenes, esquemas) para activar conocimientos previos.\nGenerar preguntas de activación verbal para fomentar la participación oral."},
+  {n:"Desarrollo",b:"mb-desarrollo",t:"50",h:"09:25–10:15",
+   a:"Presentación del modelo matemático de caída libre con resistencia del aire.\nDistribución de material impreso y acceso a la página web personalizada.\nActividad guiada: evaluación de funciones, límites y tasas de cambio.\nTrabajo en pares con resolución de problemas contextualizados.",
+   d:"Uso de presentación con diapositivas.\nTiempo en pantalla para realizar actividades.\nUso de material impreso.\nApoyo visual con glosario de términos clave."},
+  {n:"Cierre",b:"mb-cierre",t:"15",h:"10:15–10:30",
+   a:"Puesta en común de resultados.\nSíntesis de conceptos abordados.\nEspacio de preguntas y reflexión final.",
+   d:"Participación activa de las y los estudiantes.\nRefuerzo positivo en caso de que no se haya logrado la actividad de manera ideal, usando el error como una herramienta del aprendizaje."}
+];
+
+// Logo data store
+const LOGOS = {izq:null, cen:null, der:null};
+const LOGO_NAMES = {izq:null, cen:null, der:null};
+
+// ── INIT ──
+Object.keys(LISTS).forEach(k => LISTS[k].forEach(v => makeListItem(k,v)));
+buildMomentos();
+updatePreview();
+
+// Listeners para preview en tiempo real
+['h-titulo','h-l1','h-l2','h-l3','h-anio','txt-izq','txt-cen','txt-der','size-izq','size-cen','size-der'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('input', updatePreview);
+});
+
+// ── NAV ──
+function showSection(id,btn){
+  document.querySelectorAll('.section-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// ── LOGO LOADER ──
+function loadLogo(slot, input){
+  const file = input.files[0]; if(!file) return;
+  LOGO_NAMES[slot] = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    LOGOS[slot] = e.target.result;
+    const z = document.getElementById('zone-'+slot);
+    z.classList.add('has-img');
+    z.innerHTML = `<input type="file" id="file-${slot}" accept="image/*" onchange="loadLogo('${slot}',this)">
+      <img src="${e.target.result}" alt="logo">
+      <button class="logo-clear" onclick="clearLogo('${slot}',event)">×</button>`;
+    updatePreview();
+  };
+  reader.readAsDataURL(file);
+}
+function clearLogo(slot, e){
+  e.stopPropagation();
+  LOGOS[slot]=null; LOGO_NAMES[slot]=null;
+  const z=document.getElementById('zone-'+slot);
+  z.classList.remove('has-img');
+  z.innerHTML=`<input type="file" id="file-${slot}" accept="image/*" onchange="loadLogo('${slot}',this)">
+    <div class="logo-lbl">📁 Subir imagen</div><div class="logo-sub">PNG · JPG · SVG</div>`;
+  updatePreview();
+}
+
+// ── PREVIEW ──
+function updateLogoSize(slot, val){
+  document.getElementById('val-size-'+slot).textContent = val+'px';
+  // actualizar imagen en la zona si ya hay logo cargado
+  const img = document.querySelector('#zone-'+slot+' img');
+  if(img) img.style.maxHeight = val+'px';
+  updatePreview();
+}
+
+function getLogoSize(slot){
+  const el = document.getElementById('size-'+slot);
+  return el ? parseInt(el.value) : 44;
+}
+
+function updatePreview(){
+  const titulo = v('h-titulo')||'';
+  const l1=v('h-l1'), l2=v('h-l2'), l3=v('h-l3'), anio=v('h-anio');
+
+  function slotHtml(slot, align){
+    const txt = (document.getElementById('txt-'+slot)||{}).value||'';
+    const sz = getLogoSize(slot)+'px';
+    if(LOGOS[slot]) return `<div style="text-align:${align}"><img src="${LOGOS[slot]}" style="max-height:${sz};max-width:100%;object-fit:contain"></div>`;
+    if(txt.trim()) return `<div style="text-align:${align};font-weight:700;font-size:11px;color:#003B75;white-space:pre-line;line-height:1.35">${esc(txt)}</div>`;
+    return '<div></div>';
+  }
+  document.getElementById('header-preview').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;margin-bottom:8px">
+      ${slotHtml('izq','left')}${slotHtml('cen','center')}${slotHtml('der','right')}
+    </div>
+    <div style="border-top:2px solid #003B75;margin-bottom:8px"></div>
+    <div style="text-align:center;line-height:1.65">
+      <div style="font-size:14px;font-weight:700;color:#003B75">${esc(titulo)}</div>
+      ${l1?`<div style="font-size:12px;font-style:italic;color:#333">${esc(l1)}</div>`:''}
+      ${l2?`<div style="font-size:12px;font-style:italic;color:#333">${esc(l2)}</div>`:''}
+      ${l3?`<div style="font-size:12px;font-weight:700;color:#1a1d2e">${esc(l3)}</div>`:''}
+      ${anio?`<div style="font-size:11px;color:#555">Año ${esc(anio)}</div>`:''}
+    </div>
+    <div style="border-top:2px solid #003B75;margin-top:8px"></div>`;
+}
+
+// ── LIST HELPERS ──
+function makeListItem(listId, val){
+  const c=document.getElementById('list-'+listId); if(!c) return;
+  const d=document.createElement('div'); d.className='list-item';
+  d.innerHTML=`<input type="text" value="${escA(val)}"><button class="btn-del" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(d);
+}
+function addItem(listId){
+  makeListItem(listId,'');
+  const ins=document.querySelectorAll('#list-'+listId+' input');
+  if(ins.length) ins[ins.length-1].focus();
+}
+function getList(listId){ return [...document.querySelectorAll('#list-'+listId+' input')].map(i=>i.value.trim()).filter(Boolean); }
+
+// ── AGENDA DEL DÍA ──
+const AGENDA_COLORS = {
+  'azul':'#003B75','magenta':'#c0007a','negro':'#1a1d2e','verde':'#1a7a4a','rojo':'#a02020','naranja':'#b35c00'
+};
+let agendaItemCount = 0;
+let agendaNotaCount = 0;
+
+function toggleAgenda(on){
+  document.getElementById('agenda-editor').style.display = on ? 'block' : 'none';
+  if(on && document.querySelectorAll('#agenda-items-container .agenda-item').length===0){
+    addAgendaItem();
+  }
+}
+
+function addAgendaItem(texto='', horario='', color='azul', negrita=false, notas=[]){
+  const cont = document.getElementById('agenda-items-container');
+  const id = ++agendaItemCount;
+  const idx = cont.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'agenda-item';
+  div.dataset.id = id;
+  div.innerHTML = `
+    <button class="btn-del-agenda" onclick="this.parentElement.remove();renumberAgenda()" title="Eliminar ítem">×</button>
+    <div class="agenda-item-head">
+      <span class="agenda-drag" title="Arrastrar">⠿</span>
+      <span class="agenda-num" id="anum-${id}">${idx}</span>
+      <div style="flex:1">
+        <div class="agenda-row2">
+          <div>
+            <div style="font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:3px">Texto del ítem</div>
+            <textarea id="atxt-${id}" style="min-height:58px;font-size:13px">${texto}</textarea>
+          </div>
+          <div>
+            <div style="font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:3px">Horario</div>
+            <input type="text" id="ahora-${id}" value="${horario}" placeholder="15:40–15:45">
+            <div style="margin-top:6px;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:3px">Color del texto</div>
+            <div class="color-sel">
+              ${Object.entries(AGENDA_COLORS).map(([k,c])=>`<div class="color-opt${color===k?' selected':''}" style="background:${c}" title="${k}" onclick="selectColor(${id},'${k}',this)"></div>`).join('')}
+            </div>
+            <input type="hidden" id="acolor-${id}" value="${color}">
+            <label style="display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;cursor:pointer">
+              <input type="checkbox" id="abold-${id}" ${negrita?'checked':''} style="width:auto"> Negrita
+            </label>
+          </div>
+        </div>
+        <div class="agenda-nota" id="anotas-${id}">
+          <div class="agenda-nota-head">
+            Notas internas del ítem (refs., aclaraciones)
+            <button class="agenda-toggle" onclick="addItemNota(${id})">+ Nota</button>
+          </div>
+          <div id="anotas-body-${id}"></div>
+        </div>
+      </div>
+    </div>`;
+  cont.appendChild(div);
+  notas.forEach(n => addItemNota(id, n.ref, n.texto, n.color));
+  enableDragSort(div, cont);
+}
+
+function addItemNota(itemId, ref='', texto='', color='negro'){
+  const cont = document.getElementById('anotas-body-'+itemId);
+  const div = document.createElement('div');
+  div.className = 'agenda-nota-item';
+  div.innerHTML = `
+    <input type="text" value="${escA(ref)}" placeholder="(*)" style="width:56px;flex-shrink:0;font-size:12px">
+    <textarea style="flex:1;min-height:46px;font-size:12px">${texto}</textarea>
+    <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+      <div class="color-sel" style="flex-direction:column">
+        ${Object.entries(AGENDA_COLORS).map(([k,c])=>`<div class="color-opt${color===k?' selected':''}" style="background:${c};width:16px;height:16px" title="${k}" onclick="selectColorNota(this,'${k}',this.closest('.agenda-nota-item'))"></div>`).join('')}
+      </div>
+    </div>
+    <button class="btn-del" onclick="this.parentElement.remove()" style="flex-shrink:0">×</button>`;
+  cont.appendChild(div);
+}
+
+function selectColor(itemId, colorKey, el){
+  document.getElementById('acolor-'+itemId).value = colorKey;
+  el.closest('.color-sel').querySelectorAll('.color-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function selectColorNota(el, colorKey, row){
+  row.dataset.color = colorKey;
+  el.closest('.color-sel').querySelectorAll('.color-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function renumberAgenda(){
+  document.querySelectorAll('#agenda-items-container .agenda-item').forEach((el,i)=>{
+    const numEl = el.querySelector('.agenda-num');
+    if(numEl) numEl.textContent = i+1;
+  });
+}
+
+function addAgendaNota(ref='', texto=''){
+  const cont = document.getElementById('agenda-notas-container');
+  const div = document.createElement('div');
+  div.style.cssText='display:flex;gap:8px;margin-bottom:8px;align-items:flex-start';
+  div.innerHTML=`<input type="text" value="${escA(ref)}" placeholder="(*)" style="width:60px;flex-shrink:0;font-size:13px">
+    <textarea style="flex:1;min-height:52px;font-size:12px">${texto}</textarea>
+    <button class="btn-del" onclick="this.parentElement.remove()">×</button>`;
+  cont.appendChild(div);
+}
+
+function getAgendaItems(){
+  return [...document.querySelectorAll('#agenda-items-container .agenda-item')].map(el=>{
+    const id = el.dataset.id;
+    const notas = [...el.querySelectorAll('.agenda-nota-item')].map(n=>{
+      const ins = n.querySelectorAll('input[type=text],textarea');
+      const colorDot = n.querySelector('.color-opt.selected');
+      const colorKey = colorDot ? colorDot.title : 'negro';
+      return {ref: ins[0]?ins[0].value:'', texto: ins[1]?ins[1].value:'', color: colorKey};
+    });
+    return {
+      texto: document.getElementById('atxt-'+id)?document.getElementById('atxt-'+id).value:'',
+      horario: document.getElementById('ahora-'+id)?document.getElementById('ahora-'+id).value:'',
+      color: document.getElementById('acolor-'+id)?document.getElementById('acolor-'+id).value:'azul',
+      negrita: document.getElementById('abold-'+id)?document.getElementById('abold-'+id).checked:false,
+      notas
+    };
+  });
+}
+
+function getAgendaNotas(){
+  return [...document.querySelectorAll('#agenda-notas-container > div')].map(el=>{
+    const ins = el.querySelectorAll('input[type=text],textarea');
+    return {ref: ins[0]?ins[0].value:'', texto: ins[1]?ins[1].value:''};
+  });
+}
+
+// Drag & sort simple
+function enableDragSort(el, container){
+  let dragging = null;
+  const handle = el.querySelector('.agenda-drag');
+  if(!handle) return;
+  handle.addEventListener('mousedown', e=>{
+    dragging = el;
+    el.style.opacity='0.55';
+    e.preventDefault();
+  });
+  document.addEventListener('mouseup', ()=>{
+    if(dragging){dragging.style.opacity='';dragging=null;renumberAgenda();}
+  });
+  el.addEventListener('dragover', e=>{
+    e.preventDefault();
+    if(dragging&&dragging!==el){
+      const rect=el.getBoundingClientRect();
+      const mid=rect.top+rect.height/2;
+      if(e.clientY<mid) container.insertBefore(dragging,el);
+      else container.insertBefore(dragging,el.nextSibling);
+    }
+  });
+  el.draggable = true;
+}
+
+// ── MOMENTOS ──
+function buildMomentos(){
+  const c=document.getElementById('momentos-container');
+  MOMENTOS_DEF.forEach((m,i)=>{
+    const div=document.createElement('div'); div.className='momento-card';
+    div.innerHTML=`<span class="momento-badge ${m.b}">${m.n}</span>
+      <div class="row3" style="margin-bottom:10px">
+        <div class="field-group"><label>Duración (min)</label><input type="text" id="m${i}-t" value="${m.t}"></div>
+        <div class="field-group"><label>Horario</label><input type="text" id="m${i}-h" value="${m.h}"></div>
+        <div></div>
+      </div>
+      <div class="field-group"><label>Actividades</label><textarea id="m${i}-a" style="min-height:85px">${m.a}</textarea></div>
+      ${i===0?`
+      <div class="field-group" style="margin-top:4px">
+        <label style="display:flex;align-items:center;gap:8px">
+          Agenda del día
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-soft)">
+            <input type="checkbox" id="agenda-activa" onchange="toggleAgenda(this.checked)" style="width:auto"> Incluir en el documento
+          </label>
+        </label>
+        <div id="agenda-editor" style="display:none">
+          <div id="agenda-items-container"></div>
+          <button class="btn-add" onclick="addAgendaItem()" style="margin-top:4px">+ Agregar ítem de agenda</button>
+          <div style="margin-top:14px">
+            <div style="font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--gray-muted);text-transform:uppercase;margin-bottom:6px">Notas al pie globales (*, **, ***…)</div>
+            <div id="agenda-notas-container"></div>
+            <button class="btn-add" onclick="addAgendaNota()" style="margin-top:4px">+ Agregar nota al pie</button>
+          </div>
+        </div>
+      </div>` : ''}
+      <div class="field-group"><label>Acciones DUA</label><textarea id="m${i}-d" style="min-height:70px">${m.d}</textarea></div>`;
+    c.appendChild(div);
+  });
+}
+
+// ── GET DATA ──
+function getData(){
+  const ms=MOMENTOS_DEF.map((_,i)=>({n:MOMENTOS_DEF[i].n,t:v('m'+i+'-t'),h:v('m'+i+'-h'),a:v('m'+i+'-a'),d:v('m'+i+'-d')}));
+  const agendaActiva = document.getElementById('agenda-activa')&&document.getElementById('agenda-activa').checked;
+  const agendaItems = getAgendaItems();
+  const agendaNotas = getAgendaNotas();
+  const txtIzq = (document.getElementById('txt-izq')||{}).value||'';
+  const txtCen = (document.getElementById('txt-cen')||{}).value||'';
+  const txtDer = (document.getElementById('txt-der')||{}).value||'';
+  return {
+    h_titulo:v('h-titulo'), h_l1:v('h-l1'), h_l2:v('h-l2'), h_l3:v('h-l3'), h_anio:v('h-anio'),
+    logo_izq:LOGOS.izq, logo_cen:LOGOS.cen, logo_der:LOGOS.der,
+    txt_izq:txtIzq, txt_cen:txtCen, txt_der:txtDer,
+    logo_name_izq:LOGO_NAMES.izq, logo_name_cen:LOGO_NAMES.cen, logo_name_der:LOGO_NAMES.der,
+    size_izq:getLogoSize('izq'), size_cen:getLogoSize('cen'), size_der:getLogoSize('der'),
+    curso:v('d-curso'), docente:v('d-docente'), fecha:v('d-fecha'),
+    horario:v('d-horario'), tiempo:v('d-tiempo'), proyecto:v('d-proyecto'),
+    obj_g:v('d-objg'), obj_s:v('d-objs'),
+    conceptos:v('d-conceptos').split('\n').filter(Boolean),
+    habilidades:getList('habilidades'), actitudes:getList('actitudes'), contenidos:getList('contenidos'),
+    dua_c:v('dua-c'), dua_r:v('dua-r'), dua_a:v('dua-a'),
+    nee:getList('nee'), momentos:ms,
+    agenda_activa: agendaActiva, agenda_items: agendaItems, agenda_notas: agendaNotas,
+    ev_d:v('ev-d'), ev_f:v('ev-f'), ev_c:v('ev-c'),
+    logros:getList('logros'), recursos:getList('recursos'), normas:getList('normas'),
+    link:v('d-link')
+  };
+}
+
+// ── UTILS ──
+function v(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return String(s).replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function nlbr(t){return esc(t).replace(/\n/g,'<br>');}
+function liHtml(arr){return arr.map(x=>`<li>${esc(x)}</li>`).join('');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+
+// ── ENCABEZADO HTML ──
+function buildHeaderHtml(d, forPdf){
+  const titleSz = forPdf?'12.5pt':'18px';
+  const subSz = forPdf?'9.5pt':'13px';
+
+  function slotHtml(logo, txt, align, sizePx){
+    const logoH = forPdf ? Math.round(sizePx*0.75)+'pt' : sizePx+'px';
+    if(logo) return `<div style="text-align:${align}"><img src="${logo}" style="max-height:${logoH};max-width:100%;object-fit:contain"></div>`;
+    if(txt&&txt.trim()) return `<div style="text-align:${align};font-weight:700;font-size:${forPdf?'8pt':'11px'};color:#003B75;white-space:pre-line;line-height:1.35">${esc(txt)}</div>`;
+    return '<div></div>';
+  }
+  return `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;margin-bottom:${forPdf?'6pt':'8px'}">
+    ${slotHtml(d.logo_izq,d.txt_izq,'left', d.size_izq||44)}
+    ${slotHtml(d.logo_cen,d.txt_cen,'center', d.size_cen||44)}
+    ${slotHtml(d.logo_der,d.txt_der,'right', d.size_der||44)}
+  </div>
+  <div style="border-top:1.5pt solid #003B75;margin-bottom:${forPdf?'5pt':'8px'}"></div>
+  <div style="text-align:center;line-height:1.7;margin-bottom:${forPdf?'4pt':'6px'}">
+    <div style="font-size:${titleSz};font-weight:700;color:#003B75">${esc(d.h_titulo)}</div>
+    ${d.h_l1?`<div style="font-size:${subSz};font-style:italic">${esc(d.h_l1)}</div>`:''}
+    ${d.h_l2?`<div style="font-size:${subSz};font-style:italic">${esc(d.h_l2)}</div>`:''}
+    ${d.h_l3?`<div style="font-size:${subSz};font-weight:700">${esc(d.h_l3)} — Año ${esc(d.h_anio)}</div>`:''}
+  </div>
+  <div style="border-top:1.5pt solid #003B75;margin-bottom:${forPdf?'8pt':'0'}"></div>`;
+}
+
+// ── BUILD AGENDA HTML (para PDF) ──
+function buildAgendaPdf(items, notas){
+  const colorMap={azul:'#003B75',magenta:'#c0007a',negro:'#1a1d2e',verde:'#1a7a4a',rojo:'#a02020',naranja:'#b35c00'};
+  let html=`<div style="text-align:center;font-weight:700;font-size:9pt;margin:6pt 0 4pt">Agenda Del Día</div>
+  <ul style="padding-left:12pt;margin:0;font-size:8.5pt">`;
+  items.forEach(it=>{
+    const col = colorMap[it.color]||'#003B75';
+    const txt = it.negrita?`<strong>${esc(it.texto)}</strong>`:esc(it.texto);
+    const hr = it.horario?`<span style="float:right;font-weight:700">(${esc(it.horario)})</span>`:'';
+    const notasHtml = it.notas.map(n=>{
+      const nc=colorMap[n.color]||'#1a1d2e';
+      return `<span style="color:${nc}">${esc(n.ref)}</span> `;
+    }).join('');
+    html+=`<li style="margin-bottom:4pt;color:${col}">${hr}${txt} ${notasHtml}</li>`;
+  });
+  html+='</ul>';
+  if(notas.length){
+    html+=`<div style="margin-top:5pt;font-size:7.5pt;font-style:italic">`;
+    notas.forEach(n=>{ html+=`<div style="margin-bottom:2pt">${esc(n.ref)} ${esc(n.texto)}</div>`; });
+    html+='</div>';
+  }
+  return html;
+}
+
+// ── BUILD AGENDA LaTeX ──
+function buildAgendaLatex(items, notas, tex){
+  const colorMap={azul:'ubbblue',magenta:'magenta',negro:'black',verde:'green!50!black',rojo:'red!70!black',naranja:'orange!80!black'};
+  let out=`\\begin{center}\n\\textbf{Agenda Del Día}\n\\end{center}\n\\begin{itemize}\n`;
+  items.forEach(it=>{
+    const col = colorMap[it.color]||'ubbblue';
+    let inner = tex(it.texto);
+    if(it.negrita) inner=`\\textbf{${inner}}`;
+    // notas inline del ítem
+    const notasInline = it.notas.map(n=>{
+      const nc=colorMap[n.color]||'black';
+      return `\\textcolor{${nc}}{${tex(n.ref)}}`;
+    }).join(' ');
+    const hr = it.horario?` \\hfill \\textbf{(${tex(it.horario)})}` : '';
+    out+=`    \\item \\textcolor{${col}}{${inner}} ${notasInline}${hr}\n`;
+  });
+  out+='\\end{itemize}\n';
+  if(notas.length){
+    notas.forEach(n=>{
+      out+=`${tex(n.ref)} \\small\\textit{${tex(n.texto)}}\n\\newline\n`;
+    });
+  }
+  return out;
+}
+
+// ═══════════════════════
+// EXPORT PDF
+// ═══════════════════════
+function exportPDF(){
+  const d=getData();
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<title>${esc(d.h_titulo)}</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=TeX+Gyre+Termes:ital,wght@0,400;0,700;1,400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'TeX Gyre Termes',Georgia,serif;font-size:10pt;color:#000;background:#fff;padding:1.1cm 1.3cm}
+.sec{margin-bottom:7pt;border:0.8pt solid #003B75;break-inside:avoid;page-break-inside:avoid}
+.sh{background:#003B75;color:#fff;font-weight:700;font-size:9.5pt;padding:3pt 7pt}
+.sb{padding:5pt 7pt;font-size:9pt}
+table{width:100%;border-collapse:collapse;font-size:8.5pt}
+td,th{padding:3pt 5pt;vertical-align:top;border:0.5pt solid #c8d4e8}
+th{background:#003B75;color:#fff;font-weight:700;text-align:center;border-color:#003B75}
+tr:nth-child(even) td{background:#f5f7fb}
+ul{padding-left:13pt;margin:0}li{margin-bottom:1.5pt}
+.nota{border:0.5pt solid #bbb;padding:4pt 6pt;background:#fff;font-size:8.5pt;margin-top:4pt}
+.lbl{font-weight:700}
+.mn{text-align:center;font-size:14pt;font-weight:700;vertical-align:middle;background:#e8f0fb;color:#003B75;width:36pt}
+.obj{background:#f0f5fb;border-left:2.5pt solid #003B75;padding:4pt 8pt;margin-top:4pt;font-size:9pt}
+@media print{body{padding:.8cm 1cm}@page{size:A4;margin:1cm .9cm}}
+</style></head><body>
+${buildHeaderHtml(d,true)}
+<div class="sec"><div class="sh">Datos generales</div><div class="sb">
+<table><tr>
+  <td><span class="lbl">Curso:</span> ${esc(d.curso)}</td>
+  <td><span class="lbl">Fecha:</span> ${esc(d.fecha)} &nbsp; <span class="lbl">Horario:</span> ${esc(d.horario)}</td>
+  <td><span class="lbl">Tiempo:</span> (${esc(d.tiempo)})</td>
+  <td><span class="lbl">Docente:</span> ${esc(d.docente)}</td>
+</tr></table>
+<table style="margin-top:3pt"><tr><td><span class="lbl">Proyecto:</span> ${esc(d.proyecto)}</td></tr></table>
+<div style="margin-top:4pt"><span class="lbl">Objetivo General:</span><div class="obj">${esc(d.obj_g)}</div></div>
+<div style="margin-top:4pt"><span class="lbl">Objetivo de la sesión:</span><div class="obj">${esc(d.obj_s)}
+${d.conceptos.length?'<ul style="margin-top:4pt">'+d.conceptos.map(c=>`<li><strong>${esc(c)}</strong></li>`).join('')+'</ul>':''}
+</div></div>
+</div></div>
+<div class="sec"><div class="sh">Habilidades, Actitudes y Contenidos</div><div class="sb">
+<table><tr><th>Habilidades</th><th>Actitudes</th><th>Contenidos</th></tr>
+<tr><td><ul>${liHtml(d.habilidades)}</ul></td><td><ul>${liHtml(d.actitudes)}</ul></td><td><ul>${liHtml(d.contenidos)}</ul></td></tr>
+</table></div></div>
+<div class="sec"><div class="sh">Diseño Universal para el Aprendizaje (DUA): Estrategias</div><div class="sb">
+<table><tr><th>Dimensión</th><th>Compromiso</th><th>Representación</th><th>Acción y Expresión</th></tr>
+<tr><td>Dimensión Cognitiva y Socio-emocional.</td>
+<td>${nlbr(d.dua_c)}</td><td>${nlbr(d.dua_r)}</td><td>${nlbr(d.dua_a)}</td></tr></table>
+<div style="margin-top:4pt"><span class="lbl">Adecuaciones/Apoyos específicos:</span>
+<div class="nota"><ul>${liHtml(d.nee)}</ul></div></div>
+</div></div>
+<div class="sec"><div class="sh">Momentos de la clase y acciones DUA</div><div class="sb">
+<table><tr><th style="width:32pt">Min</th><th>Actividades</th><th style="width:30%">DUA (acciones y apoyos)</th></tr>
+${d.momentos.map(m=>`<tr>
+<td class="mn">${esc(m.t)}</td>
+<td><strong><u>${esc(m.n)}</u></strong> <span style="color:#555;font-size:8pt">(${esc(m.h)})</span><br><br>${nlbr(m.a)}${m.n==='Inicio'&&d.agenda_activa&&d.agenda_items.length?buildAgendaPdf(d.agenda_items,d.agenda_notas):''}</td>
+<td style="font-size:8pt">${nlbr(m.d)}</td>
+</tr>`).join('')}
+</table></div></div>
+<div class="sec"><div class="sh">Evaluación</div><div class="sb">
+<table><tr><th>Diagnóstica</th><th>Formativa</th><th>Cierre</th></tr>
+<tr><td>${esc(d.ev_d)||'&nbsp;'}</td><td>${esc(d.ev_f)||'&nbsp;'}</td><td>${esc(d.ev_c)||'&nbsp;'}</td></tr></table>
+<div style="margin-top:4pt"><span class="lbl">Indicadores de logro:</span>
+<div class="nota"><ul>${liHtml(d.logros)}</ul></div></div>
+</div></div>
+<div class="sec"><div class="sh">Recursos, TIC y consideraciones</div><div class="sb">
+<table><tr><th>Recursos didácticos/TIC</th><th>Clima, normas y seguridad</th></tr>
+<tr><td><ul>${liHtml(d.recursos)}</ul></td><td><ul>${liHtml(d.normas)}</ul></td></tr></table>
+</div></div>
+${d.link?`<div style="margin-top:8pt;font-size:9.5pt"><strong>Los anexos se podrán encontrar en el siguiente link:</strong> <a href="${escA(d.link)}" style="color:#003B75;word-break:break-all">${esc(d.link)}</a></div>`:''}
+<script>setTimeout(()=>window.print(),400);<\/script>
+</body></html>`;
+  window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
+  showToast('PDF listo — usa Ctrl+P → Guardar como PDF');
+}
+
+// ═══════════════════════
+// GENERAR LaTeX
+// ═══════════════════════
+function generateLatex(){
+  const d=getData();
+  function tex(s){return String(s)
+    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+    .replace(/&/g,'\\&').replace(/#/g,'\\#').replace(/%/g,'\\%')
+    .replace(/\$/g,'\\$').replace(/_/g,'\\_').replace(/\^/g,'\\^{}')
+    .replace(/~/g,'\\textasciitilde{}');}
+  function texI(arr){return arr.map(x=>`  \\item ${tex(x)}`).join('\n');}
+
+  // Bloque logo/minipage para LaTeX
+  function logoBlock(slot, align){
+    const name = d['logo_name_'+slot];
+    const txt = tex(d['txt_'+slot]||'');
+    const alignCmd = align==='left'?'\\raggedright':align==='right'?'\\raggedleft':'\\centering';
+    const sizePx = d['size_'+slot]||44;
+    // Convertir px a fracción de \linewidth (base: 44px ≈ 0.35\linewidth en A4)
+    const frac = Math.round((sizePx / 44) * 0.35 * 100) / 100;
+    const fracStr = frac.toFixed(2);
+    if(name){
+      return `\\begin{minipage}{0.33\\textwidth}\n${alignCmd}\n\\includegraphics[width=${fracStr}\\linewidth]{${name}}\n\\end{minipage}`;
+    }
+    if(txt.trim()){
+      return `\\begin{minipage}{0.33\\textwidth}\n${alignCmd}\n{\\small\\textbf{${txt}}}\n\\end{minipage}`;
+    }
+    return `\\begin{minipage}{0.33\\textwidth}\n\\end{minipage}`;
+  }
+
+  return `%========================================
+% PLANIFICACIÓN DE AULA - MATEMÁTICA (DUA)
+% Generado automáticamente desde Editor DUA
+%========================================
+\\documentclass[11pt]{article}
+
+\\usepackage[spanish,es-nodecimaldot]{babel}
+\\usepackage[utf8]{inputenc}
+\\usepackage[T1]{fontenc}
+\\usepackage[a4paper,margin=0.3cm]{geometry}
+\\usepackage{microtype}
+\\usepackage{newtxtext,newtxmath}
+\\usepackage{parskip}
+\\usepackage{enumitem}
+\\setlist{nosep,leftmargin=*,labelsep=0.5em}
+\\usepackage{hyperref}
+\\usepackage{graphicx}
+\\usepackage{comment}
+\\usepackage{tabularx}
+\\usepackage{array}
+\\usepackage{booktabs}
+\\usepackage{colortbl}
+\\usepackage{xcolor}
+\\definecolor{ubbblue}{HTML}{003B75}
+\\definecolor{softgray}{gray}{0.97}
+
+\\newcolumntype{Y}{>{\\raggedright\\arraybackslash}X}
+\\renewcommand{\\arraystretch}{1.25}
+\\setlength{\\tabcolsep}{6pt}
+\\setlength{\\parindent}{0pt}
+\\setlength{\\parskip}{6pt}
+
+\\usepackage[most]{tcolorbox}
+\\tcbset{sharp corners,boxsep=3pt,left=3pt,right=3pt,top=6pt,bottom=6pt,}
+\\newtcolorbox{seccion}[1]{enhanced,breakable,colback=softgray,colframe=ubbblue,title=\\textbf{\\large #1},fonttitle=\\bfseries,coltitle=black}
+\\newtcolorbox{nota}{enhanced,breakable,colback=white,colframe=black!20}
+\\includecomment{comentario_tutor}
+
+%===========================
+\\begin{document}
+
+\\begin{center}
+
+${logoBlock('izq','left')}
+${logoBlock('cen','center')}
+${logoBlock('der','right')}
+
+\\vspace{0.5em}
+\\textcolor{ubbblue}{\\rule{0.9\\linewidth}{1.5pt}}
+\\\\[0.55em]
+{\\Large\\bfseries ${tex(d.h_titulo)}}\\\\[0.25em]
+${d.h_l1?`\t\\textit{${tex(d.h_l1)}}\\\\[0.2em]`:''}
+${d.h_l2?`\t\t\\textit{${tex(d.h_l2)}}\\\\[0.5em]`:''}
+${d.h_l3?`\t\t\\textbf{${tex(d.h_l3)}}\\\\`:''}
+\t\t\\textbf{A\\~{n}o ${tex(d.h_anio)}}
+
+\\textcolor{ubbblue}{\\rule{0.9\\linewidth}{1.5pt}}
+
+\\end{center}
+
+\\begin{seccion}{\\textcolor{white}{Datos generales}}
+\\begin{tabularx}{\\textwidth}{Y Y Y p{6cm}}
+\\textbf{Curso:} ${tex(d.curso)} & \\textbf{Fecha:} ${tex(d.fecha)} \\hspace{0.5cm} \\textbf{Horario:} ${tex(d.horario)} & \\textbf{Tiempo estimado:} (${tex(d.tiempo)}) & \\textbf{Equipo de Docencia:} \\newline ${tex(d.docente)} \\\\
+\\hline
+\\ & \\ & \\ & \\ 
+\\end{tabularx}
+\\begin{tabularx}{\\textwidth}{Y}
+\\textbf{Proyecto:} ${tex(d.proyecto)} \\\\
+\\hline
+\\end{tabularx}
+\\begin{tabularx}{\\textwidth}{Y}
+\\textbf{Objetivo General} \\\\ ${tex(d.obj_g)}
+\\hline
+\\vspace{0.2cm}
+\\textbf{Objetivo de la sesión de clase:}
+\\newline
+${tex(d.obj_s)}
+${d.conceptos.map(c=>`\\newline \\textbf{-- ${tex(c)}}.`).join('\n')}
+\\\\
+\\end{tabularx}
+\\end{seccion}
+
+\\begin{seccion}{\\textcolor{white}{Habilidades, Actitudes y Contenidos}}
+\\begin{tabularx}{\\textwidth}{Y Y Y}
+\\rowcolor{ubbblue!10}
+\\textbf{Habilidades} & \\textbf{Actitudes} & \\textbf{Contenidos}\\\\
+\\hline
+\\begin{itemize}
+${texI(d.habilidades)}
+\\end{itemize}
+&
+\\begin{itemize}
+${texI(d.actitudes)}
+\\end{itemize}
+&
+\\begin{itemize}
+${texI(d.contenidos)}
+\\end{itemize}
+\\\\
+\\end{tabularx}
+\\end{seccion}
+
+\\begin{seccion}{\\textcolor{white}{Diseño Universal para el Aprendizaje (DUA): Estrategias}}
+\\begin{tabularx}{\\textwidth}{>{\\bfseries}p{3.4cm} Y Y Y}
+\\rowcolor{ubbblue!25}
+\\textcolor{white}{Dimensión} &
+\\multicolumn{1}{c}{\\textcolor{white}{Compromiso}} &
+\\multicolumn{1}{c}{\\textcolor{white}{Representación}} &
+\\multicolumn{1}{c}{\\textcolor{white}{Acción y Expresión}} \\\\
+\\rowcolor{white}
+Dimensión Cognitiva y Socio-emocional. &
+\\begin{itemize}
+${texI(d.dua_c.split('\n').filter(Boolean))}
+\\end{itemize}
+&
+\\begin{itemize}
+${texI(d.dua_r.split('\n').filter(Boolean))}
+\\end{itemize}
+&
+\\begin{itemize}
+${texI(d.dua_a.split('\n').filter(Boolean))}
+\\end{itemize}
+\\\\
+\\end{tabularx}
+
+\\vspace{0.4em}
+\\textbf{Adecuaciones/Apoyos específicos (NEE/Estilos de aprendizaje):}
+\\begin{nota}
+\\begin{itemize}
+${texI(d.nee)}
+\\end{itemize}
+\\end{nota}
+\\end{seccion}
+
+\\begin{seccion}{\\textcolor{white}{Momentos de la clase y acciones DUA}}
+\\rowcolors{2}{white}{ubbblue!5}
+\\begin{tabularx}{\\textwidth}{>{\\centering\\arraybackslash}p{0.8cm}|Y|p{3.5cm}}
+\\rowcolor{ubbblue}
+\\multicolumn{1}{c|}{\\textcolor{white}{\\bfseries Min}} &
+\\multicolumn{1}{c|}{\\textcolor{white}{\\bfseries Actividades}} &
+\\multicolumn{1}{c}{\\textcolor{white}{\\bfseries DUA (acciones y apoyos)}}\\\\
+\\hline
+${d.momentos.map((m,mi)=>`{\\vspace{1cm} \\textbf{${tex(m.t)}}}&
+\\textbf{\\underline{${tex(m.n)}}} \\hspace{3cm}
+\\begin{center}
+    \\textbf{${tex(m.h)}}
+\\end{center}
+${tex(m.a)}
+${mi===0&&d.agenda_activa&&d.agenda_items&&d.agenda_items.length?buildAgendaLatex(d.agenda_items,d.agenda_notas,tex):''}
+ &
+\\begin{itemize}
+${texI(m.d.split('\n').filter(Boolean))}
+\\end{itemize}\\\\
+\\hline`).join('\n')}
+\\end{tabularx}
+\\end{seccion}
+
+\\begin{seccion}{\\textcolor{white}{Evaluación}}
+\\begin{tabularx}{\\textwidth}{Y Y Y}
+\\rowcolor{ubbblue!10}
+\\textbf{Diagnóstica} & \\textbf{Formativa} & \\textbf{Cierre}\\\\
+\\hline
+\\begin{itemize}
+  \\item ${tex(d.ev_d)||'~'}
+\\end{itemize}
+&
+\\begin{itemize}
+  \\item ${tex(d.ev_f)||'~'}
+\\end{itemize}
+&
+\\begin{itemize}
+  \\item ${tex(d.ev_c)||'~'}
+\\end{itemize}
+\\\\
+\\end{tabularx}
+\\vspace{0.5em}
+\\textbf{Indicadores de logro / Criterios de éxito:}
+\\begin{nota}
+\\begin{itemize}
+${texI(d.logros)}
+\\end{itemize}
+\\end{nota}
+\\end{seccion}
+
+\\begin{seccion}{\\textcolor{white}{Recursos, TIC y consideraciones}}
+\\begin{tabularx}{\\textwidth}{Y Y}
+\\textbf{Recursos didácticos/TIC:} &
+\\textbf{Clima, normas y seguridad:}\\\\
+\\hline
+\\begin{itemize}
+${texI(d.recursos)}
+\\end{itemize}
+&
+\\begin{itemize}
+${texI(d.normas)}
+\\end{itemize}
+\\\\
+\\end{tabularx}
+\\end{seccion}
+\\vspace{1cm}
+
+${d.link?`{\\Large \\textbf{Los anexos se podrán encontrar en el siguiente link:}} \\href{${d.link}}{Click Aquí}.`:''}
+
+\\end{document}`;
+}
+
+function showLatex(){
+  document.getElementById('latex-output').textContent=generateLatex();
+  document.getElementById('modal-latex').classList.add('open');
+}
+function closeLatex(){document.getElementById('modal-latex').classList.remove('open');}
+function copyLatex(){
+  const code=document.getElementById('latex-output').textContent;
+  navigator.clipboard.writeText(code).then(()=>showToast('¡Código LaTeX copiado al portapapeles!')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    showToast('¡LaTeX copiado!');
+  });
+}
+document.getElementById('modal-latex').addEventListener('click',function(e){if(e.target===this)closeLatex();});
+
+// ═══════════════════════
+// EXPORT HTML
+// ═══════════════════════
+function exportHTML(){
+  const d=getData();
+  const latexCode=generateLatex().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const headerHtml=buildHeaderHtml(d,false);
+
+  function buildAgendaHtmlExport(items, notas){
+    const colorMap={azul:'#003B75',magenta:'#c0007a',negro:'#1a1d2e',verde:'#1a7a4a',rojo:'#a02020',naranja:'#b35c00'};
+    let h=`<div style="text-align:center;font-weight:700;font-size:14px;margin:14px 0 8px;color:#003B75">Agenda Del Día</div>
+    <ul style="list-style:none;padding:0;margin:0">`;
+    items.forEach(it=>{
+      const col=colorMap[it.color]||'#003B75';
+      const txt=it.negrita?`<strong>${esc(it.texto)}</strong>`:esc(it.texto);
+      const notasRef=it.notas.map(n=>`<span style="color:${colorMap[n.color]||'#1a1d2e'}">${esc(n.ref)}</span>`).join(' ');
+      h+=`<li style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #f0f4fa;font-size:13px;color:${col}">
+        <span style="color:#003B75;margin-top:3px;flex-shrink:0">▸</span>
+        <span style="flex:1">${txt} ${notasRef}</span>
+        ${it.horario?`<span style="font-weight:700;color:#1a1d2e;white-space:nowrap;flex-shrink:0">(${esc(it.horario)})</span>`:''}
+      </li>`;
+    });
+    h+='</ul>';
+    if(notas.length){
+      h+='<div style="margin-top:10px;font-size:12px;font-style:italic;color:#555;border-top:1px solid #eee;padding-top:8px">';
+      notas.forEach(n=>{ h+=`<div style="margin-bottom:4px"><strong>${esc(n.ref)}</strong> ${esc(n.texto)}</div>`; });
+      h+='</div>';
+    }
+    return h;
+  }
+
+  const html=`<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(d.h_titulo)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#003B75;--blue2:#1a5fa8;--blue-light:#e8f1fb;--gray:#f4f6fb;--border:#dde3ee;--text:#1a1d2e;--muted:#6b7694;--radius:12px;--shadow:0 3px 18px rgba(0,59,117,0.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--gray);color:var(--text);line-height:1.65}
+header{background:#fff;border-bottom:1px solid var(--border);padding:24px 48px 18px}
+.tab-nav{background:#fff;border-bottom:1px solid var(--border);padding:0 48px;display:flex;gap:0;overflow-x:auto;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.tab-btn{padding:13px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-family:inherit;transition:all .15s}
+.tab-btn:hover{color:var(--text)}.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+.content{max-width:960px;margin:0 auto;padding:32px 20px 60px}
+.tab-panel{display:none}.tab-panel.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:#fff;border-radius:var(--radius);border:1px solid var(--border);margin-bottom:22px;overflow:hidden;box-shadow:var(--shadow)}
+.card-head{background:var(--blue);color:#fff;padding:11px 22px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-body{padding:22px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.g3,.g2{grid-template-columns:1fr}.tab-nav,.content{padding-left:12px;padding-right:12px}header{padding:16px}}
+ul.dots{list-style:none;padding:0}
+ul.dots li{padding:6px 0;border-bottom:1px solid #f0f2f8;font-size:14px;display:flex;align-items:flex-start;gap:7px}
+ul.dots li::before{content:'▸';color:var(--blue2);font-size:11px;margin-top:4px;flex-shrink:0}
+ul.dots li:last-child{border:none}
+.col-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--muted);margin-bottom:8px}
+.box{background:var(--gray);border-radius:8px;padding:14px;border:1px solid var(--border)}
+.box-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--blue2);margin-bottom:7px}
+.obj-box{background:var(--blue-light);border-left:3px solid var(--blue);border-radius:0 8px 8px 0;padding:14px 18px;font-size:14px;line-height:1.7;margin-bottom:12px}
+.note-box{background:#fffbef;border-left:3px solid #e6a817;border-radius:0 8px 8px 0;padding:12px 16px;margin-top:14px}
+.momento{display:grid;grid-template-columns:72px 1fr 230px;border-bottom:1px solid var(--border)}
+.momento:last-child{border:none}
+.m-num{background:var(--blue-light);color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:600;padding:18px 8px;min-height:130px;font-family:'Crimson Pro',serif}
+.m-num small{font-size:10px;font-weight:400;opacity:.65;margin-top:2px;font-family:'IBM Plex Sans',sans-serif}
+.m-body{padding:18px 20px;border-right:1px solid var(--border)}
+.m-dua{padding:16px;background:#f9fbff;font-size:13px}
+.m-name{font-weight:600;font-size:15px;color:var(--blue);margin-bottom:3px}
+.m-hour{font-size:11px;color:var(--muted);margin-bottom:10px}
+.m-act{font-size:14px;white-space:pre-line}
+.dua-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--muted);margin-bottom:6px}
+.dua-text{font-size:13px;color:#444;white-space:pre-line}
+@media(max-width:700px){.momento{grid-template-columns:1fr}.m-num{flex-direction:row;min-height:auto;padding:10px 16px;gap:8px}.m-dua,.m-body{border:none;border-top:1px solid var(--border)}}
+.link-section{text-align:center;padding:28px 0 8px}
+.link-btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;padding:13px 32px;border-radius:8px;font-weight:600;font-size:15px}
+.link-btn:hover{background:var(--blue2)}
+.latex-section{background:#0d1117;border-radius:var(--radius);overflow:hidden;margin-bottom:22px;box-shadow:var(--shadow)}
+.latex-head{padding:12px 20px;background:#161b22;display:flex;align-items:center;gap:10px;border-bottom:1px solid #30363d}
+.latex-head span{font-size:13px;font-weight:600;color:#e6edf3;flex:1}
+.latex-dots{display:flex;gap:6px}.ld{width:12px;height:12px;border-radius:50%}
+.d1{background:#ff5f56}.d2{background:#ffbd2e}.d3{background:#27c93f}
+.btn-copy-html{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace}
+.btn-copy-html:hover{background:#30363d}
+pre.tex{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.75;padding:22px 24px;color:#e6edf3;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:0;max-height:520px;overflow-y:auto}
+</style></head><body>
+<header>${headerHtml}</header>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('objetivos',this)">🎯 Objetivos</button>
+  <button class="tab-btn" onclick="switchTab('contenidos',this)">📚 Contenidos</button>
+  <button class="tab-btn" onclick="switchTab('dua',this)">♿ DUA</button>
+  <button class="tab-btn" onclick="switchTab('momentos',this)">⏱ Momentos</button>
+  <button class="tab-btn" onclick="switchTab('evaluacion',this)">📊 Evaluación</button>
+  <button class="tab-btn" onclick="switchTab('recursos',this)">🛠 Recursos</button>
+  <button class="tab-btn" onclick="switchTab('latex',this)">{ } LaTeX</button>
+</div>
+<div class="content">
+<div class="tab-panel active" id="tp-objetivos">
+  <div class="card"><div class="card-head"><span>🎯</span> Objetivos</div><div class="card-body">
+    <div style="margin-bottom:6px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--muted)">Objetivo General</div>
+    <div class="obj-box">${esc(d.obj_g)}</div>
+    <div style="margin-bottom:6px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--muted)">Objetivo de la sesión</div>
+    <div class="obj-box">${esc(d.obj_s)}${d.conceptos.length?'<ul style="margin-top:10px;padding-left:18px">'+d.conceptos.map(c=>`<li style="margin-bottom:4px"><strong>${esc(c)}</strong></li>`).join('')+'</ul>':''}</div>
+  </div></div>
+</div>
+<div class="tab-panel" id="tp-contenidos">
+  <div class="card"><div class="card-head"><span>📚</span> Habilidades, Actitudes y Contenidos</div><div class="card-body">
+    <div class="g3">
+      <div><div class="col-lbl">Habilidades</div><ul class="dots">${liHtml(d.habilidades)}</ul></div>
+      <div><div class="col-lbl">Actitudes</div><ul class="dots">${liHtml(d.actitudes)}</ul></div>
+      <div><div class="col-lbl">Contenidos</div><ul class="dots">${liHtml(d.contenidos)}</ul></div>
+    </div>
+  </div></div>
+</div>
+<div class="tab-panel" id="tp-dua">
+  <div class="card"><div class="card-head"><span>♿</span> Diseño Universal para el Aprendizaje</div><div class="card-body">
+    <div class="g3" style="margin-bottom:18px">
+      <div class="box"><div class="box-lbl">Compromiso</div><div style="font-size:14px;white-space:pre-line">${esc(d.dua_c)}</div></div>
+      <div class="box"><div class="box-lbl">Representación</div><div style="font-size:14px;white-space:pre-line">${esc(d.dua_r)}</div></div>
+      <div class="box"><div class="box-lbl">Acción y Expresión</div><div style="font-size:14px;white-space:pre-line">${esc(d.dua_a)}</div></div>
+    </div>
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--muted);margin-bottom:8px">Adecuaciones y apoyos (NEE)</div>
+    <div class="note-box"><ul class="dots">${liHtml(d.nee)}</ul></div>
+  </div></div>
+</div>
+<div class="tab-panel" id="tp-momentos">
+  <div class="card"><div class="card-head"><span>⏱</span> Momentos de la clase y acciones DUA</div><div class="card-body" style="padding:0">
+    ${d.momentos.map((m,mi)=>`<div class="momento">
+      <div class="m-num">${esc(m.t)}<small>min</small></div>
+      <div class="m-body"><div class="m-name">${esc(m.n)}</div><div class="m-hour">${esc(m.h)}</div><div class="m-act">${esc(m.a)}</div>
+      ${mi===0&&d.agenda_activa&&d.agenda_items&&d.agenda_items.length?buildAgendaHtmlExport(d.agenda_items,d.agenda_notas):''}
+      </div>
+      <div class="m-dua"><div class="dua-lbl">Acciones DUA</div><div class="dua-text">${esc(m.d)}</div></div>
+    </div>`).join('')}
+  </div></div>
+</div>
+<div class="tab-panel" id="tp-evaluacion">
+  <div class="card"><div class="card-head"><span>📊</span> Evaluación</div><div class="card-body">
+    <div class="g3" style="margin-bottom:18px">
+      <div class="box"><div class="box-lbl">Diagnóstica</div><div style="font-size:14px">${esc(d.ev_d)||'<em style="color:var(--muted)">Sin especificar</em>'}</div></div>
+      <div class="box"><div class="box-lbl">Formativa</div><div style="font-size:14px">${esc(d.ev_f)||'<em style="color:var(--muted)">Sin especificar</em>'}</div></div>
+      <div class="box"><div class="box-lbl">Cierre</div><div style="font-size:14px">${esc(d.ev_c)||'<em style="color:var(--muted)">Sin especificar</em>'}</div></div>
+    </div>
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--muted);margin-bottom:8px">Indicadores de logro</div>
+    <div class="note-box"><ul class="dots">${liHtml(d.logros)}</ul></div>
+  </div></div>
+</div>
+<div class="tab-panel" id="tp-recursos">
+  <div class="card"><div class="card-head"><span>🛠</span> Recursos y consideraciones</div><div class="card-body">
+    <div class="g2">
+      <div><div class="col-lbl">Recursos didácticos / TIC</div><ul class="dots">${liHtml(d.recursos)}</ul></div>
+      <div><div class="col-lbl">Clima, normas y seguridad</div><ul class="dots">${liHtml(d.normas)}</ul></div>
+    </div>
+  </div></div>
+  ${d.link?`<div class="link-section"><a href="${escA(d.link)}" class="link-btn" target="_blank">Ver Anexos →</a></div>`:''}
+</div>
+<div class="tab-panel" id="tp-latex">
+  <div class="card"><div class="card-head"><span>{ }</span> Código LaTeX — pegar en Overleaf</div><div class="card-body">
+    <p style="font-size:13px;color:var(--muted)">Copia el código y pégalo en un nuevo proyecto de <strong>Overleaf</strong>. Si subiste logos, sube también esos archivos de imagen al proyecto con los mismos nombres.</p>
+  </div></div>
+  <div class="latex-section">
+    <div class="latex-head">
+      <div class="latex-dots"><div class="ld d1"></div><div class="ld d2"></div><div class="ld d3"></div></div>
+      <span>planificacion_DUA.tex</span>
+      <button class="btn-copy-html" onclick="copyCode()">📋 Copiar código</button>
+    </div>
+    <pre class="tex" id="tex-block">${latexCode}</pre>
+  </div>
+</div>
+</div>
+<script>
+function switchTab(id,btn){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('tp-'+id).classList.add('active');btn.classList.add('active');}
+function copyCode(){const txt=document.getElementById('tex-block').textContent;navigator.clipboard.writeText(txt).then(()=>{const b=event.target;const o=b.textContent;b.textContent='✓ Copiado';b.style.background='#1f6032';b.style.color='#56d364';setTimeout(()=>{b.textContent=o;b.style.background='';b.style.color='';},2200);}).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Código copiado');});}
+<\/script></body></html>`;
+
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='planificacion_DUA_interactiva.html';
+  a.click();
+  showToast('HTML descargado con encabezado y sección LaTeX ✓');
+}
+</script>
+</body>
+</html>
